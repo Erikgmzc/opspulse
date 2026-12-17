@@ -107,13 +107,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Java 21 (Temurin) to restore Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: api/pom.xml
+
       - name: Fail on leaked secrets in repository
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace:ro" \
+            -v "$HOME/.m2:/root/.m2:ro" \
             -v trivy-cache:/root/.cache/ \
             ghcr.io/aquasecurity/trivy:latest fs \
               --scanners secret \
+              --offline-scan \
               --format table \
               --exit-code 1 \
               /workspace
@@ -122,9 +132,11 @@ jobs:
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace:ro" \
+            -v "$HOME/.m2:/root/.m2:ro" \
             -v trivy-cache:/root/.cache/ \
             ghcr.io/aquasecurity/trivy:latest fs \
               --scanners vuln,misconfig \
+              --offline-scan \
               --severity CRITICAL,HIGH \
               --ignore-unfixed \
               --format table \
