@@ -223,6 +223,29 @@ Puedes añadir capturas propias en `docs/images/` (sin credenciales ni tokens JW
 
 ---
 
+
+## Seguridad y alcance
+
+> **Entorno local / portfolio:** la configuración por defecto está pensada para ejecución local (`127.0.0.1`, HTTP interno y `OPENAPI_ENABLED=true`). Para un despliegue expuesto en internet se recomienda añadir TLS mediante reverse proxy, rotación de secretos, *rate limiting* en `/api/v1/auth/login`, `OPENAPI_ENABLED=false` y acceso restringido a Prometheus y Grafana.
+
+### Medidas aplicadas
+- Contenedores `api` y `simulator` ejecutándose como usuario no-root.
+- Puertos publicados únicamente en loopback (`127.0.0.1`); puerto de gestión Actuator (`9091`) no publicado hacia el exterior.
+- Autenticación stateless JWT (`HS256`, clave Base64 de al menos 256 bits) y contraseñas con `BCrypt`.
+- Validación estricta de `X-Trace-Id` en `TraceIdFilter` para prevenir *log injection* y limpieza de `MDC` en bloque `finally`.
+- Escaneo continuo en GitHub Actions con Trivy (bloqueo por secretos filtrados y auditoría de dependencias e imágenes).
+
+### Triaje de vulnerabilidades conocidas (Trivy)
+Tras actualizar a **Spring Boot `3.5.14`** y aplicar *overrides* de seguridad (`tomcat` `10.1.59`, `jackson` `2.21.7`, `spring-framework` `6.2.19`, `spring-data-bom` `2025.0.12`, `micrometer` `1.15.12`, `postgresql` `42.7.12`), se redujeron los hallazgos Java de 47 (`11 CRITICAL`, `36 HIGH`) a **2 `CRITICAL` y 0 `HIGH`**, y las dependencias Python del simulador quedaron limpias (`0`).
+
+| Componente | CVE | Estado y motivo de aceptación temporal |
+| :--- | :--- | :--- |
+| `spring-webmvc:6.2.19` | `CVE-2026-47884` | Corregida en `7.0.9` (Spring Boot 4.x). Afecta a `XsltView`; no se usa en esta API REST JSON. |
+| `spring-webmvc:6.2.19` | `CVE-2026-47890` | Corregida en `7.0.9` (Spring Boot 4.x). Afecta a SSE con vistas; no se usa en OpsPulse. |
+| `debian 13.8` (`simulator`) | 11 `HIGH` (glibc, openssl, zstd, shadow-utils) | Contenedor interno sin puertos expuestos y sin uso de QUIC/HTTP/3 ni comprimidos no confiables. Parches sujetos a sincronización de imagen base / repositorio Debian. |
+
+La migración a Spring Boot `4.x` queda planificada en una rama independiente.
+
 ## Próximas mejoras previstas
 
 * Añadir Alertmanager para enrutar alertas por webhook/email/Slack.
