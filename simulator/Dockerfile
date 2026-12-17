@@ -3,19 +3,19 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN apk upgrade --no-cache \
-    && addgroup -S opspulse \
-    && adduser -S opspulse -G opspulse
-COPY --from=build /app/target/opspulse-api.jar app.jar
-RUN chown opspulse:opspulse app.jar
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+RUN addgroup --system opspulse && adduser --system --ingroup opspulse opspulse
+COPY simulator.py .
+RUN chmod 644 simulator.py
 
 USER opspulse
 
-CMD ["python","simulator.py"]
+CMD ["python", "simulator.py"]
