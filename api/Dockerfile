@@ -10,7 +10,9 @@ RUN mvn -B clean package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S opspulse && adduser -S opspulse -G opspulse
+RUN apk upgrade --no-cache \
+    && addgroup -S opspulse \
+    && adduser -S opspulse -G opspulse
 COPY --from=build /app/target/opspulse-api.jar app.jar
 RUN chown opspulse:opspulse app.jar
 
