@@ -108,13 +108,57 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Fail on leaked secrets in repository
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: secret
-          format: table
-          exit-code: "1"
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            -v trivy-cache:/root/.cache/ \
+            ghcr.io/aquasecurity/trivy:latest fs \
+              --scanners secret \
+              --format table \
+              --exit-code 1 \
+              /workspace
+
+      - name: Audit dependencies and misconfigurations (report mode)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            -v trivy-cache:/root/.cache/ \
+            ghcr.io/aquasecurity/trivy:latest fs \
+              --scanners vuln,misconfig \
+              --severity CRITICAL,HIGH \
+              --ignore-unfixed \
+              --format table \
+              --exit-code 0 \
+              /workspace
+
+      - name: Build API and simulator images
+        run: |
+          docker build -t opspulse-api:ci ./api
+          docker build -t opspulse-simulator:ci ./simulator
+
+      - name: Scan API image (report mode)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v trivy-cache:/root/.cache/ \
+            ghcr.io/aquasecurity/trivy:latest image \
+              --severity CRITICAL,HIGH \
+              --ignore-unfixed \
+              --format table \
+              --exit-code 0 \
+              opspulse-api:ci
+
+      - name: Scan simulator image (report mode)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v trivy-cache:/root/.cache/ \
+            ghcr.io/aquasecurity/trivy:latest image \
+              --severity CRITICAL,HIGH \
+              --ignore-unfixed \
+              --format table \
+              --exit-code 0 \
+              opspulse-simulator:ci
 
       - name: Audit dependencies and misconfigurations (report mode)
         uses: aquasecurity/trivy-action@v0.28.0
