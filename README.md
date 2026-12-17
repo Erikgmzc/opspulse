@@ -1,4 +1,5 @@
 # OpsPulse — Plataforma de Observabilidad e Incidencias
+![OpsPulse CI](https://github.com/Erikgmzc/opspulse/actions/workflows/ci.yml/badge.svg)
 
 API REST construida con **Spring Boot 3 (Java 21)** para la ingesta de eventos de integración, detección y seguimiento de incidencias, auditoría y observabilidad completa con **Prometheus**, **Grafana aprovisionado como código**, un **simulador en Python** y pipeline de **CI/CD con GitHub Actions y Trivy**.
 
@@ -50,14 +51,14 @@ flowchart LR
 
 En **PowerShell (Windows)**:
 ```powershell
-git clone [https://github.com/](https://github.com/)<tu-usuario>/opspulse.git
+git clone https://github.com/Erikgmzc/opspulse.git
 cd opspulse
 Copy-Item .env.example .env
 ```
 
 En **Bash (Linux / macOS)**:
 ```bash
-git clone [https://github.com/](https://github.com/)<tu-usuario>/opspulse.git
+git clone [https://github.com/Erikgmzc/opspulse.git
 cd opspulse
 cp .env.example .env
 ```
