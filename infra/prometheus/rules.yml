@@ -1,0 +1,39 @@
+groups:
+  - name: opspulse_alerts
+    rules:
+      - alert: OpsPulseApiDown
+        expr: up{job="opspulse-api"} == 0
+        for: 15s
+        labels:
+          severity: critical
+          service: opspulse-api
+        annotations:
+          summary: "La API de OpsPulse no responde"
+          description: "Prometheus no logra consultar {{ $labels.instance }} en el puerto interno 9091 desde hace mas de 15 segundos."
+
+      - alert: OpsPulseHighErrorRate
+        expr: (sum by (service) (rate(opspulse_events_total{outcome="failure"}[5m])) / sum by (service) (rate(opspulse_events_total[5m]))) * 100 > 20
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Tasa de error alta en {{ $labels.service }}"
+          description: "El servicio {{ $labels.service }} supera el 20% de eventos fallidos en los ultimos 5 minutos (valor actual: {{ $value | printf \"%.1f\" }}%)."
+
+      - alert: OpsPulseHighIntegrationLatencyP95
+        expr: histogram_quantile(0.95, sum by (le, service) (rate(opspulse_integration_latency_seconds_bucket[5m]))) * 1000 > 4000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latencia P95 elevada en {{ $labels.service }}"
+          description: "El percentil 95 de latencia reportada por {{ $labels.service }} supera los 4000 ms (valor actual: {{ $value | printf \"%.0f\" }} ms)."
+
+      - alert: OpsPulseCriticalIncidentActive
+        expr: opspulse_incidents_active{severity="CRITICAL"} > 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Incidencia CRITICAL activa en {{ $labels.service }}"
+          description: "Hay {{ $value }} incidencia(s) sin resolver con severidad CRITICAL en el servicio {{ $labels.service }}."

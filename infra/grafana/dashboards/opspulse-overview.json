@@ -1,0 +1,362 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Incidencias activas ahora mismo",
+      "description": "Total global de incidencias no resueltas (status distinto de RESOLVED)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(opspulse_incidents_active)",
+          "legendFormat": "Activas",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 3 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Eventos por segundo y servicio",
+      "description": "Tasa de eventos recibidos por /api/v1/events (ventana de 1 min)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 18, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (service) (rate(opspulse_events_total[1m]))",
+          "legendFormat": "{{service}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["lastNotNull", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Tasa de error (%) - últimos 5 min",
+      "description": "Porcentaje de eventos con outcome=failure sobre el total recibido por servicio",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum by (service) (rate(opspulse_events_total{outcome=\"failure\"}[5m])) / sum by (service) (rate(opspulse_events_total[5m]))) * 100",
+          "legendFormat": "{{service}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 20 }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["lastNotNull", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Latencia P95 de integraciones (5 min)",
+      "description": "Percentil 95 de la latencia reportada por cada servicio externo en milisegundos",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, service) (rate(opspulse_integration_latency_seconds_bucket[5m]))) * 1000",
+          "legendFormat": "{{service}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["lastNotNull", "mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+ {
+   "id": 5,
+   "type": "bargauge",
+   "title": "Incidencias activas por servicio",
+   "description": "Incidencias no resueltas agrupadas por servicio",
+   "datasource": {
+     "type": "prometheus",
+     "uid": "prometheus"
+   },
+   "gridPos": { "h": 6, "w": 12, "x": 0, "y": 16 },
+   "targets": [
+     {
+       "refId": "A",
+       "datasource": {
+         "type": "prometheus",
+         "uid": "prometheus"
+       },
+       "expr": "sum by (service) (opspulse_incidents_active)",
+       "legendFormat": "{{service}}",
+       "range": true,
+       "instant": true
+     }
+   ],
+   "fieldConfig": {
+     "defaults": {
+       "unit": "short",
+       "decimals": 0,
+       "min": 0,
+       "color": { "mode": "thresholds" },
+       "thresholds": {
+         "mode": "absolute",
+         "steps": [
+           { "color": "green", "value": null },
+           { "color": "orange", "value": 1 },
+           { "color": "red", "value": 2 }
+         ]
+       }
+     },
+     "overrides": []
+   },
+   "options": {
+     "displayMode": "gradient",
+     "orientation": "horizontal",
+     "reduceOptions": {
+       "calcs": ["lastNotNull"],
+       "fields": "",
+       "values": false
+     },
+     "showUnfilled": true,
+     "valueMode": "color"
+   }
+ },
+ {
+   "id": 6,
+   "type": "bargauge",
+   "title": "Incidencias activas por severidad",
+   "description": "Incidencias no resueltas agrupadas por severidad",
+   "datasource": {
+     "type": "prometheus",
+     "uid": "prometheus"
+   },
+   "gridPos": { "h": 6, "w": 12, "x": 12, "y": 16 },
+   "targets": [
+     {
+       "refId": "A",
+       "datasource": {
+         "type": "prometheus",
+         "uid": "prometheus"
+       },
+       "expr": "sum by (severity) (opspulse_incidents_active)",
+       "legendFormat": "{{severity}}",
+       "range": true,
+       "instant": true
+     }
+   ],
+   "fieldConfig": {
+     "defaults": {
+       "unit": "short",
+       "decimals": 0,
+       "min": 0,
+       "color": { "mode": "thresholds" },
+       "thresholds": {
+         "mode": "absolute",
+         "steps": [
+           { "color": "green", "value": null },
+           { "color": "orange", "value": 1 },
+           { "color": "red", "value": 2 }
+         ]
+       }
+     },
+     "overrides": []
+   },
+   "options": {
+     "displayMode": "gradient",
+     "orientation": "horizontal",
+     "reduceOptions": {
+       "calcs": ["lastNotNull"],
+       "fields": "",
+       "values": false
+     },
+     "showUnfilled": true,
+     "valueMode": "color"
+   }
+ }
+
+
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["opspulse", "prometheus", "observability"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "OpsPulse - Overview",
+  "uid": "opspulse-overview",
+  "version": 1
+}

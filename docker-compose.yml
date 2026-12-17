@@ -1,0 +1,118 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: opspulse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - opspulse_internal
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: opspulse-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-master}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-master@opspulse.local}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9091/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - opspulse_internal
+
+
+  simulator:
+      build:
+        context: ./simulator
+        dockerfile: DockerFile
+      container_name: opspulse-simulator
+      restart: unless-stopped
+      depends_on:
+        api:
+          condition: service_healthy
+      environment:
+        SIM_API_URL: http://api:8080
+        SIM_USERNAME: ${SIM_USERNAME}
+        SIM_PASSWORD: ${SIM_PASSWORD}
+        SIM_MODE: ${SIM_MODE:-mixed}
+        SIM_TARGET_SERVICE: ${SIM_TARGET_SERVICE:-BOOKING_SYNC}
+        SIM_INTERVAL_SECONDS: ${SIM_INTERVAL_SECONDS:-2}
+      networks:
+        - opspulse_internal
+
+  prometheus:
+      image: prom/prometheus:v3.17.0
+      container_name: opspulse-prometheus
+      restart: unless-stopped
+      depends_on:
+        api:
+          condition: service_healthy
+      command:
+        - "--config.file=/etc/prometheus/prometheus.yml"
+        - "--storage.tsdb.path=/prometheus"
+        - "--storage.tsdb.retention.time=7d"
+      ports:
+        - "127.0.0.1:9090:9090"
+      volumes:
+        - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+        - ./infra/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+        - prometheus_data:/prometheus
+      networks:
+        - opspulse_internal
+
+  grafana:
+      image: grafana/grafana:5.8.1
+      container_name: opspulse-grafana
+      restart: unless-stopped
+      depends_on:
+        - prometheus
+      environment:
+        GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+        GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Define GRAFANA_ADMIN_PASSWORD en .env}
+        GF_USERS_ALLOW_SIGN_UP: "false"
+      ports:
+        - "127.0.0.1:3000:3000"
+      volumes:
+        - ./infra/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+        - ./infra/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+        - ./infra/grafana/dashboards:/etc/grafana/dashboards:ro
+        - grafana_data:/var/lib/grafana
+      networks:
+        - opspulse_internal
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  opspulse_internal:
+    driver: bridge
