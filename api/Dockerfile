@@ -15,7 +15,6 @@ RUN apk upgrade --no-cache \
     && adduser -S opspulse -G opspulse
 COPY --from=build /app/target/opspulse-api.jar app.jar
 RUN chown opspulse:opspulse app.jar
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 USER opspulse:opspulse
 
